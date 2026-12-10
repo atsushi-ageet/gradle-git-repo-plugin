@@ -7,4 +7,6 @@ data class LocalRepo(
     val name: String,
     val gitUrl: String,
     val branch: String
-)
+) {
+    val repoDir: File get() = File(directory, name)
+}
