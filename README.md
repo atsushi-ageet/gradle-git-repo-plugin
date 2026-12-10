@@ -100,7 +100,7 @@ dependencyResolutionManagement {
 
 ### Publishing to github repos
 
-Apply `com.ageet.git-repo-publish` instead of `com.ageet.git-repo`. It automatically applies `com.ageet.git-repo` and checks out a local branch in the publishing repository so you can commit and push after publishing.
+Apply `com.ageet.git-repo-publish` instead of `com.ageet.git-repo`. It automatically applies `com.ageet.git-repo` and adds the `publishAndPush` task, which publishes to git repos, then commits and pushes the published artifacts. Projects that only depend on git repos do not need it.
 
 ```kotlin
 plugins {
@@ -121,8 +121,16 @@ publishing {
 Then run:
 
 ```
-./gradlew publish
+./gradlew publishAndPush
 ```
+
+`publishAndPush` runs every task that publishes to a git repository. Then it commits the files of each publication (its version directory and the `maven-metadata.xml` files of the module) on the branch, and it pushes the branch to `origin`. Other files in the clone are not committed. The task makes one commit for each git repository. The commit message is `published artifacts for <group>:<artifact> <version>`, and it lists the publications separated by commas, for example `published artifacts for com.example:lib 1.0, com.example:lib-ktx 1.0`.
+
+If the push is rejected because the remote branch moved, the task fetches the branch, rebases the commit onto it, and pushes again, up to 3 pushes in all. If another publication changed the same files (for example, a new version of the same module was published at the same time), the rebase stops and the task fails. Run `publishAndPush` again: the next build resets the clone to the remote branch.
+
+`./gradlew publish` only writes the artifacts into the local clone. The next build that uses the repository resets the clone to the remote branch, so an updated `maven-metadata.xml` is lost unless you commit and push it first.
+
+With `--offline`, `publishAndPush` publishes but does not commit or push.
 
 ## Settings
 
