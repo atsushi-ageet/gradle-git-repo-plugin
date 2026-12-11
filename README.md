@@ -59,7 +59,7 @@ Apply the plugin in `build.gradle.kts`:
 
 ```kotlin
 plugins {
-    id("com.ageet.git-repo") version "3.0.0"
+    id("com.ageet.git-repo") version "3.2.0"
 }
 
 repositories {
@@ -73,7 +73,7 @@ repositories {
 
 ```groovy
 plugins {
-    id 'com.ageet.git-repo' version '3.0.0'
+    id 'com.ageet.git-repo' version '3.2.0'
 }
 
 repositories {
@@ -87,7 +87,7 @@ Using `dependencyResolutionManagement` makes repositories available to all subpr
 
 ```kotlin
 plugins {
-    id("com.ageet.git-repo-settings") version "3.0.0"
+    id("com.ageet.git-repo-settings") version "3.2.0"
 }
 
 dependencyResolutionManagement {
@@ -104,7 +104,7 @@ Apply `com.ageet.git-repo-publish` instead of `com.ageet.git-repo`. It automatic
 
 ```kotlin
 plugins {
-    id("com.ageet.git-repo-publish") version "3.0.0"
+    id("com.ageet.git-repo-publish") version "3.2.0"
     `maven-publish`
 }
 
