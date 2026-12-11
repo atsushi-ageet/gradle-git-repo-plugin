@@ -9,7 +9,7 @@ import java.io.File
 class GitRepoExtension internal constructor(
     private val context: GitRepoContext,
     private val repositoryHandler: RepositoryHandler,
-    private val createLocalBranch: Boolean = false,
+    private val prepareOnConfiguration: Boolean = true,
     private val onRepositoryAdded: (MavenArtifactRepository, LocalRepo) -> Unit = { _, _ -> },
 ) {
     fun github(org: String, repo: String, branch: String = GitRepoPlugin.DEFAULT_BRANCH, type: String = GitRepoPlugin.DEFAULT_TYPE, name: String = "github"): ArtifactRepository {
@@ -28,12 +28,12 @@ class GitRepoExtension internal constructor(
         if (context.isOffline) return
         if (GitRepoPlugin.localReposCache.contains(localRepo)) return
 
-        GrgitHelper.ensureLocalRepo(localRepo.directory, localRepo.name, localRepo.gitUrl, localRepo.branch, createLocalBranch)
+        GrgitHelper.ensureLocalRepo(localRepo.directory, localRepo.name, localRepo.gitUrl, localRepo.branch, false)
         GitRepoPlugin.localReposCache.add(localRepo)
     }
 
     private fun addLocalRepo(localRepo: LocalRepo, type: String, name: String): ArtifactRepository {
-        ensureLocalRepo(localRepo)
+        if (prepareOnConfiguration) ensureLocalRepo(localRepo)
         val repository = repositoryHandler.maven(Action { repo ->
             repo.name = name
             repo.url = File(localRepo.repoDir, type).toURI()

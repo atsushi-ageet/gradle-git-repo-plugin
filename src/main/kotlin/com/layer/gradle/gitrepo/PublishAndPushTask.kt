@@ -1,5 +1,6 @@
 package com.layer.gradle.gitrepo
 
+import org.eclipse.jgit.api.Git
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.provider.ListProperty
@@ -22,6 +23,7 @@ abstract class PublishAndPushTask : DefaultTask() {
         val repoDir = localRepo.repoDir
         val paths = modules.flatMap { it.paths(repoDir) }.distinct()
         val message = "published artifacts for " + modules.joinToString(", ") { "${it.groupId}:${it.artifactId} ${it.version}" }
+        rejectChangedReleaseFiles(repoDir, modules.filter { it.isRelease }.map { it.versionDir.relativeTo(repoDir).invariantSeparatorsPath })
         val pushed = try {
             GrgitPublisher.commitAndPush(repoDir, localRepo.branch, paths, message, MAX_PUSH_ATTEMPTS)
         } catch (e: Exception) {
@@ -36,6 +38,15 @@ abstract class PublishAndPushTask : DefaultTask() {
             logger.lifecycle("Pushed $message to ${localRepo.gitUrl} (${localRepo.branch})")
         } else {
             logger.lifecycle("No changes to push to ${localRepo.gitUrl} (${localRepo.branch})")
+        }
+    }
+
+    private fun rejectChangedReleaseFiles(repoDir: File, releasePaths: List<String>) {
+        if (releasePaths.isEmpty()) return
+        val status = Git.open(repoDir).use { git -> git.status().apply { releasePaths.forEach(::addPath) }.call() }
+        val changed = (status.modified + status.changed).sorted()
+        if (changed.isNotEmpty()) {
+            throw GradleException("Cannot push changes to the files of released versions in $repoDir: ${changed.joinToString(", ")}")
         }
     }
 
@@ -55,9 +66,12 @@ internal data class PublishedModule(
     val artifactId: String,
     val version: String,
 ) {
+    private val moduleDir: File get() = File(repositoryDir, "${groupId.replace('.', '/')}/$artifactId")
+    val versionDir: File get() = File(moduleDir, version)
+    val isRelease: Boolean get() = !version.endsWith("-SNAPSHOT")
+
     fun paths(repoDir: File): List<String> {
-        val moduleDir = File(repositoryDir, "${groupId.replace('.', '/')}/$artifactId")
         val metadataFiles = moduleDir.listFiles { file -> file.name.startsWith("maven-metadata.xml") }.orEmpty()
-        return (metadataFiles.toList() + File(moduleDir, version)).map { it.relativeTo(repoDir).invariantSeparatorsPath }
+        return (metadataFiles.toList() + versionDir).map { it.relativeTo(repoDir).invariantSeparatorsPath }
     }
 }

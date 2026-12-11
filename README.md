@@ -128,7 +128,11 @@ Then run:
 
 If the push is rejected because the remote branch moved, the task fetches the branch, rebases the commit onto it, and pushes again, up to 3 pushes in all. If another publication changed the same files (for example, a new version of the same module was published at the same time), the rebase stops and the task fails. Run `publishAndPush` again: the next build resets the clone to the remote branch.
 
-`./gradlew publish` only writes the artifacts into the local clone. The next build that uses the repository resets the clone to the remote branch, so an updated `maven-metadata.xml` is lost unless you commit and push it first.
+Before any task runs, the build fetches the branch of each git repository that it publishes to, and it resets the clone to the remote branch. This also applies to `publish` and to the other tasks that publish to a git repository. These tasks are not compatible with the configuration cache.
+
+A released version is never replaced. Before any task runs, the build fails if a publication's version directory (`<group path>/<artifact>/<version>`) already exists on the remote branch. Change the version and publish again. Versions that end in `-SNAPSHOT` can be published again. With `--offline`, the clone is not fetched or reset, and the check is skipped. The check includes publishing tasks that are skipped by `onlyIf`, because it runs before Gradle evaluates `onlyIf`. Disabled tasks are not checked. `publishAndPush` also fails if the clone has changes to files of a released version, for example after `publish --offline`.
+
+`./gradlew publish` only writes the artifacts into the local clone. The next build that publishes to the repository resets the clone to the remote branch, so an updated `maven-metadata.xml` is lost unless you commit and push it first.
 
 With `--offline`, `publishAndPush` publishes but does not commit or push.
 
